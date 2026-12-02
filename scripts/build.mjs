@@ -346,6 +346,8 @@ const siteFooter = () => html`
           <li><a class="footer-link" href="/music/">All releases</a></li>
           <li><a class="footer-link" href="/live/">Live &amp; radio archive</a></li>
           <li><a class="footer-link" href="/#contact">Contact</a></li>
+          <li><a class="footer-link" href="/privacy/">Privacy</a></li>
+          <li><button class="footer-link footer-link--button" type="button" data-consent-open>Cookie settings</button></li>
         </ul>
       </nav>
       <p class="site-footer__legal">© ${year} JSTNURMIND · New York roots, based in Austin, TX</p>
@@ -408,6 +410,22 @@ const residencyNodes = () =>
 const jsonLd = (graph) =>
   `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)}</script>`;
 
+// Asks before Google Analytics runs. Hidden until index.js finds no saved choice (or the visitor
+// opens Cookie settings); without JavaScript it never shows, and Analytics never loads either.
+const consentBanner = html`
+  <section class="consent" role="region" aria-labelledby="consent-title" data-consent hidden>
+    <div class="container consent__inner">
+      <div class="consent__text">
+        <h2 class="consent__title" id="consent-title">Can I count your visit?</h2>
+        <p>If you allow it, Google Analytics counts visits and which music links get clicked, using cookies. Nothing is tracked unless you say yes. <a class="consent__link" href="/privacy/">Privacy</a></p>
+      </div>
+      <div class="consent__actions">
+        <button class="button consent__allow" type="button" data-consent-choice="granted">Allow</button>
+        <button class="button consent__decline" type="button" data-consent-choice="denied">No thanks</button>
+      </div>
+    </div>
+  </section>`;
+
 // ---------- layout ----------
 
 const layout = ({ path, title, description, body, graph, preloadImage, headerWordmark = true }) => {
@@ -419,6 +437,25 @@ const layout = ({ path, title, description, body, graph, preloadImage, headerWor
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Google Analytics (GA4 property G-NC100BPMWZ, served through container GTM-P242WMBS) loads
+       only after a visitor picks Allow in the cookie banner (index.js). Until then no Google script
+       runs and no cookie is set. Ad storage stays denied either way. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    window.loadAnalytics = function () {
+      if (window.analyticsLoaded) return;
+      window.analyticsLoaded = true;
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+      gtag('js', new Date());
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P242WMBS';
+      document.head.appendChild(s);
+    };
+    try { if (localStorage.getItem('analytics-consent') === 'granted') window.loadAnalytics(); } catch (e) {}
+  </script>
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   <meta name="theme-color" content="#101010" media="(max-width: 47.99rem)">
@@ -460,6 +497,7 @@ const layout = ({ path, title, description, body, graph, preloadImage, headerWor
     ${body}
   </main>
   ${siteFooter()}
+  ${consentBanner}
 </body>
 
 </html>
@@ -603,6 +641,31 @@ const livePage = () => {
   });
 };
 
+const privacyPage = () =>
+  layout({
+    path: '/privacy/',
+    title: 'Privacy | JSTNURMIND',
+    description: 'What jstnurmind.com records, and how to change your cookie choice.',
+    graph: [artistNode()],
+    body: html`
+    ${pageIntro({ title: 'Privacy', intro: 'What this site records, in plain words.' })}
+    <section class="section section--tight privacy" aria-label="Privacy details">
+      <div class="container privacy__inner">
+        <h2 class="privacy__heading">Visit statistics</h2>
+        <p>Only if you allow it, Google Analytics records which pages you view, roughly where you are (country and city), your device and browser, the site or app that sent you here, and which music links you click. It uses cookies to tell one visit from the next. I use it to see whether people find the music, nothing else: there are no ads or ad tracking on this site, and Google Analytics doesn't store IP addresses.</p>
+        <p>If you don't allow it, Google's script never loads and no cookies are set.</p>
+        <p class="privacy__choice"><span data-consent-status>Your choice is saved in this browser.</span> <button class="button consent__allow" type="button" data-consent-open>Change cookie settings</button></p>
+
+        <h2 class="privacy__heading">Contact form</h2>
+        <p>When you send a message, what you type (name, email, inquiry type and message) goes to Formspree, which emails it to me so I can reply. It isn't used for anything else or added to a mailing list.</p>
+
+        <h2 class="privacy__heading">Questions</h2>
+        <p>Ask anything, or ask me to delete a message you sent, through the <a class="text-link" href="/#contact">contact form</a>.</p>
+        <p class="privacy__updated">Last updated ${time(today)}.</p>
+      </div>
+    </section>`,
+  });
+
 const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -619,6 +682,10 @@ ${releases.map((r) => `    <image:image><image:loc>${site.url}${r.artwork}</imag
   </url>
   <url>
     <loc>${site.url}/live/</loc>
+    <lastmod>${today}</lastmod>
+  </url>
+  <url>
+    <loc>${site.url}/privacy/</loc>
     <lastmod>${today}</lastmod>
   </url>
 </urlset>
@@ -677,6 +744,7 @@ const outputs = {
   'index.html': homePage(),
   'music/index.html': musicPage(),
   'live/index.html': livePage(),
+  'privacy/index.html': privacyPage(),
   'sitemap.xml': sitemap(),
   'llms.txt': llms(),
 };

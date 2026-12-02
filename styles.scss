@@ -1497,6 +1497,127 @@ a {
     }
 }
 
+// ---------- cookie choice ----------
+// A bar on ink across the bottom of the window. It asks once; Cookie settings reopens it.
+
+.consent {
+    @include on-ink;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    border-top: 2px solid var(--signature);
+    padding-block: var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+
+    &__inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4) var(--space-6);
+    }
+
+    &__text {
+        flex: 1 1 28rem;
+        max-width: 46rem;
+    }
+
+    &__title {
+        @include label;
+        margin-bottom: var(--space-2);
+    }
+
+    &__link {
+        @include underline;
+        color: var(--paper);
+        white-space: nowrap;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+    }
+
+    &__allow {
+        background: var(--paper);
+        color: var(--ink);
+
+        &:hover {
+            background: var(--signature);
+            color: var(--ink);
+        }
+    }
+
+    &__decline {
+        border-color: var(--paper);
+        background: transparent;
+        color: var(--paper);
+
+        &:hover {
+            background: var(--paper);
+            color: var(--ink);
+        }
+    }
+}
+
+@media (max-width: 30rem) {
+    .consent__actions,
+    .consent__actions .button {
+        flex: 1 1 auto;
+    }
+}
+
+.footer-link--button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--paper-muted);
+    cursor: pointer;
+}
+
+// ---------- privacy page ----------
+// Body-size text needs ink behind it (it's too small to sit on red), so the details are a band.
+
+.privacy {
+    @include on-ink;
+
+    &__inner {
+        max-width: calc(44rem + var(--gutter) * 2);
+        margin-inline: 0;
+
+        > * + * {
+            margin-top: var(--space-4);
+        }
+    }
+
+    &__heading {
+        @include label;
+        color: var(--red-text);
+
+        &:not(:first-child) {
+            margin-top: var(--space-7);
+        }
+    }
+
+    &__choice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3) var(--space-4);
+        padding: var(--space-4);
+        border: 2px solid var(--paper-label);
+    }
+
+    &__updated {
+        color: var(--paper-muted);
+        font-size: 0.9375rem;
+    }
+
+    .text-link {
+        color: var(--paper);
+    }
+}
+
 // ---------- motion ----------
 
 @media (prefers-reduced-motion: reduce) {

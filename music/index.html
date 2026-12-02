@@ -5,6 +5,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Google Analytics (GA4 property G-NC100BPMWZ, served through container GTM-P242WMBS) loads
+       only after a visitor picks Allow in the cookie banner (index.js). Until then no Google script
+       runs and no cookie is set. Ad storage stays denied either way. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    window.loadAnalytics = function () {
+      if (window.analyticsLoaded) return;
+      window.analyticsLoaded = true;
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+      gtag('js', new Date());
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P242WMBS';
+      document.head.appendChild(s);
+    };
+    try { if (localStorage.getItem('analytics-consent') === 'granted') window.loadAnalytics(); } catch (e) {}
+  </script>
   <title>Discography | JSTNURMIND</title>
   <meta name="description" content="Every JSTNURMIND release, from Childish Dreams to Raverr Pack Sounds. Stream on Spotify and other platforms.">
   <meta name="theme-color" content="#101010" media="(max-width: 47.99rem)">
@@ -484,11 +503,26 @@
           <li><a class="footer-link" href="/music/">All releases</a></li>
           <li><a class="footer-link" href="/live/">Live &amp; radio archive</a></li>
           <li><a class="footer-link" href="/#contact">Contact</a></li>
+          <li><a class="footer-link" href="/privacy/">Privacy</a></li>
+          <li><button class="footer-link footer-link--button" type="button" data-consent-open>Cookie settings</button></li>
         </ul>
       </nav>
       <p class="site-footer__legal">© 2026 JSTNURMIND · New York roots, based in Austin, TX</p>
     </div>
   </footer>
+
+  <section class="consent" role="region" aria-labelledby="consent-title" data-consent hidden>
+    <div class="container consent__inner">
+      <div class="consent__text">
+        <h2 class="consent__title" id="consent-title">Can I count your visit?</h2>
+        <p>If you allow it, Google Analytics counts visits and which music links get clicked, using cookies. Nothing is tracked unless you say yes. <a class="consent__link" href="/privacy/">Privacy</a></p>
+      </div>
+      <div class="consent__actions">
+        <button class="button consent__allow" type="button" data-consent-choice="granted">Allow</button>
+        <button class="button consent__decline" type="button" data-consent-choice="denied">No thanks</button>
+      </div>
+    </div>
+  </section>
 </body>
 
 </html>

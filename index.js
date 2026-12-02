@@ -96,13 +96,17 @@ if (form) {
     setStatus('', '');
 
     try {
+      const fields = new FormData(form);
       const response = await fetch(form.action, {
         method: 'POST',
-        body: new FormData(form),
+        body: fields,
         headers: { Accept: 'application/json' },
       });
 
       if (response.ok) {
+        // Count the sent message in Google Analytics. Only the inquiry type goes with it,
+        // never the name, email or message.
+        window.gtag?.('event', 'generate_lead', { inquiry_type: String(fields.get('inquiry_type') || 'unknown') });
         form.reset();
         setStatus('Thanks — your message has been sent.', 'success');
       } else {
@@ -118,4 +122,64 @@ if (form) {
       form.removeAttribute('aria-busy');
     }
   });
+}
+
+// Cookie choice. Google Analytics loads only after "Allow" (window.loadAnalytics, in the page
+// head). The choice is kept in this browser; Cookie settings (footer, /privacy/) reopens it.
+const consent = document.querySelector('[data-consent]');
+
+if (consent) {
+  const key = 'analytics-consent';
+  const saved = () => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  const statusText = document.querySelector('[data-consent-status]');
+  const showStatus = () => {
+    if (!statusText) return;
+    const choice = saved();
+    statusText.textContent =
+      choice === 'granted' ? 'Visit statistics are on in this browser.' : choice === 'denied' ? 'Visit statistics are off in this browser.' : 'You haven’t chosen yet, so nothing is tracked.';
+  };
+
+  // Google Analytics' own cookies (_ga, _ga_<id>), removed when someone switches it off.
+  const clearAnalyticsCookies = () => {
+    const names = document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((n) => n === '_ga' || n.startsWith('_ga_'));
+    const host = location.hostname.replace(/^www\./, '');
+    for (const name of names) {
+      for (const domain of ['', `; domain=${host}`, `; domain=.${host}`]) document.cookie = `${name}=; Max-Age=0; path=/${domain}`;
+    }
+  };
+
+  const choose = (choice) => {
+    try {
+      localStorage.setItem(key, choice);
+    } catch {}
+    if (choice === 'granted') {
+      window.loadAnalytics?.();
+    } else {
+      window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
+      clearAnalyticsCookies();
+    }
+    consent.hidden = true;
+    showStatus();
+  };
+
+  consent.querySelectorAll('[data-consent-choice]').forEach((button) => {
+    button.addEventListener('click', () => choose(button.dataset.consentChoice));
+  });
+
+  // Reopened on purpose: move focus into the banner so keyboard users land on the choice.
+  document.querySelectorAll('[data-consent-open]').forEach((button) => {
+    button.addEventListener('click', () => {
+      consent.hidden = false;
+      consent.querySelector('[data-consent-choice]').focus();
+    });
+  });
+
+  if (!saved()) consent.hidden = false;
+  showStatus();
 }
