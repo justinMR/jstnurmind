@@ -52,6 +52,45 @@ if (navToggle && navList) {
   });
 }
 
+// Release spotlight. The cover sharpens once loaded (instantly with reduced motion; see styles), and the
+// countdown follows the visitor's own date, the way streaming services release at local midnight.
+// The build renders the state for its own date, so this keeps the page right without a rebuild.
+const spotlight = document.querySelector('[data-spotlight]');
+
+if (spotlight) {
+  const cover = spotlight.querySelector('[data-spotlight-cover]');
+  const img = cover?.querySelector('img');
+  if (img) {
+    const loaded = () => cover.classList.add('is-loaded');
+    if (img.complete) loaded();
+    else {
+      img.addEventListener('load', loaded, { once: true });
+      img.addEventListener('error', loaded, { once: true });
+    }
+  }
+
+  const [y, m, d] = spotlight.dataset.releaseDate.split('-').map(Number);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  // Rounded so a daylight-saving change in between doesn't knock a day off.
+  const days = Math.round((new Date(y, m - 1, d) - todayStart) / 864e5);
+
+  const dots = spotlight.querySelector('[data-countdown-dots]');
+  const text = spotlight.querySelector('[data-countdown-text]');
+  const label = spotlight.querySelector('[data-cta-label]');
+
+  if (days > 0) {
+    dots.hidden = false;
+    dots.querySelectorAll('.dot-grid__dot').forEach((dot, i) => dot.classList.toggle('is-lit', i < days));
+    text.textContent = days === 1 ? '1 day to go' : `${days} days to go`;
+    label.textContent = 'Pre-save';
+  } else {
+    dots.hidden = true;
+    text.textContent = 'Out now';
+    label.textContent = 'Listen now';
+  }
+}
+
 // Click-to-load YouTube embeds. Without JS the trigger is a plain link to YouTube.
 document.querySelectorAll('.video[data-youtube-id]').forEach((video) => {
   const trigger = video.querySelector('.video__trigger');

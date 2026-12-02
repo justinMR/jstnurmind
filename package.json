@@ -7,10 +7,12 @@
     "build": "npm run build:html && npm run build:css",
     "build:html": "node scripts/build.mjs",
     "build:css": "sass --no-source-map styles.scss styles.css",
+    "build:images": "node scripts/images.mjs",
     "watch:css": "sass --no-source-map --watch styles.scss styles.css",
     "serve": "python3 -m http.server 8080"
   },
   "devDependencies": {
-    "sass": "^1.80.0"
+    "sass": "^1.80.0",
+    "sharp": "^0.35.6"
   }
 }

@@ -7,6 +7,7 @@ import {
   listenLinks,
   followLinks,
   releases,
+  spotlightReleaseId,
   featuredReleaseIds,
   features,
   residencies,
@@ -14,6 +15,7 @@ import {
 } from '../data/content.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const placeholders = JSON.parse(await readFile(join(root, 'data/image-placeholders.json'), 'utf8'));
 const today = new Date().toISOString().slice(0, 10);
 const year = today.slice(0, 4);
 
@@ -60,6 +62,13 @@ const youtubeWatchUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 const youtubeThumb = (id) => `https://i.ytimg.com/vi/${id}/sddefault.jpg`;
 
 const releaseById = Object.fromEntries(releases.map((r) => [r.id, r]));
+
+const spotlight = spotlightReleaseId && releaseById[spotlightReleaseId];
+if (spotlightReleaseId && !spotlight) throw new Error(`spotlightReleaseId references unknown release "${spotlightReleaseId}"`);
+if (spotlight && !placeholders[spotlight.id]) throw new Error(`No placeholder for "${spotlight.id}"; run \`npm run build:images\``);
+const spotlightPath = spotlight ? `/${spotlight.id}/` : '';
+
+const isUnreleased = (release) => release.releaseDate > today;
 
 const platformFields = [
   ['appleMusicUrl', 'Apple Music'],
@@ -162,7 +171,7 @@ const releaseCard = (release, { variant = 'grid', headingTag = 'h3' } = {}) => {
     ...(release.spotifyUrl ? [ext(release.spotifyUrl, html`Spotify${arrow}`, 'release__primary', release.title)] : []),
     ...(variant === 'grid'
       ? release.smartLinkUrl
-        ? [ext(release.smartLinkUrl, 'Other platforms', '', release.title)]
+        ? [ext(release.smartLinkUrl, release.spotifyUrl ? 'Other platforms' : isUnreleased(release) ? 'Pre-save' : 'Listen', '', release.title)]
         : []
       : platformFields.filter(([key]) => release[key]).map(([key, label]) => ext(release[key], label, '', release.title))),
   ];
@@ -178,6 +187,59 @@ const releaseCard = (release, { variant = 'grid', headingTag = 'h3' } = {}) => {
         ${links.length ? html`<ul class="release__links">${links.map((l) => html`<li>${l}</li>`)}</ul>` : ''}
       </div>
     </article>`;
+};
+
+// Whole days from the build date to an ISO date; index.js redoes this with the visitor's own date.
+const daysUntil = (iso) => Math.round((Date.parse(iso) - Date.parse(today)) / 864e5);
+
+const countdownText = (days) => (days > 1 ? `${days} days to go` : days === 1 ? '1 day to go' : 'Out now');
+
+// One dot per remaining day, so countdowns longer than this start with every dot lit.
+const countdownDots = 16;
+
+// Upcoming-release spotlight: the cover in a nested rounded frame over a blurred copy of itself, a dot-grid
+// countdown and the pre-save link. Rendered for the build date; index.js switches the countdown to
+// "Out now" and the button to "Listen now" on release day, so the page needn't be rebuilt for it.
+// The HyperFollow link handles pre-saves before release and streaming links after, so it never changes.
+const spotlightSection = ({ headingTag = 'h2', priority = false, more } = {}) => {
+  const r = spotlight;
+  const { base, widths, alt } = r.cover;
+  const days = daysUntil(r.releaseDate);
+  const out = days <= 0;
+  const srcset = (type) => widths.map((w) => `${base}-${w}.${type} ${w}w`).join(', ');
+  const sizes = '(min-width: 48rem) 30rem, calc(100vw - 2.5rem)';
+  return html`
+  <section class="spotlight" style="--placeholder: url(${placeholders[r.id]})" aria-labelledby="spotlight-title" data-spotlight data-release-date="${r.releaseDate}">
+    <div class="spotlight__backdrop" aria-hidden="true"></div>
+    <div class="container spotlight__inner">
+      <div class="spotlight__frame">
+        <picture class="spotlight__cover" data-spotlight-cover>
+          <source type="image/avif" srcset="${srcset('avif')}" sizes="${sizes}">
+          <source type="image/webp" srcset="${srcset('webp')}" sizes="${sizes}">
+          <img src="${base}-800.webp" width="${widths.at(-1)}" height="${widths.at(-1)}" alt="${esc(alt)}"
+            ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+        </picture>
+      </div>
+      <div class="spotlight__text">
+        <p class="spotlight__kicker">New release</p>
+        <${headingTag} class="spotlight__title" id="spotlight-title">${releaseTitle(r.title)}</${headingTag}>
+        <p class="spotlight__artist">${esc(site.name)}</p>
+        <p class="spotlight__date">${time(r.releaseDate)}</p>
+        <div class="spotlight__countdown">
+          <span class="dot-grid" data-countdown-dots aria-hidden="true"${out ? ' hidden' : ''}>${Array.from(
+            { length: countdownDots },
+            (_, i) => html`<span class="dot-grid__dot${i < days ? ' is-lit' : ''}"></span>`,
+          )}</span>
+          <p class="spotlight__status" data-countdown-text>${countdownText(days)}</p>
+        </div>
+        <div class="spotlight__actions">
+          ${ext(r.smartLinkUrl, html`<span data-cta-label>${out ? 'Listen now' : 'Pre-save'}</span>`, 'button spotlight__cta', r.title)}
+          ${more ? html`<a class="more-link" href="${more.href}">${more.label} <span aria-hidden="true">→</span></a>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="spotlight__grain" aria-hidden="true"></div>
+  </section>`;
 };
 
 // One row of a listing: date or label, display title, optional trailing link.
@@ -370,16 +432,17 @@ const artistNode = () => ({
   sameAs: [...listenLinks, ...followLinks].map((l) => l.url),
 });
 
-const albumNodes = () =>
-  releases.map((r) => ({
-    '@type': 'MusicAlbum',
-    name: r.title,
-    datePublished: r.releaseDate,
-    url: r.spotifyUrl || r.smartLinkUrl,
-    sameAs: platformFields.map(([key]) => r[key]).filter(Boolean),
-    image: site.url + r.artwork,
-    byArtist: { '@id': `${site.url}/#artist` },
-  }));
+const albumNode = (r) => ({
+  '@type': 'MusicAlbum',
+  name: r.title,
+  datePublished: r.releaseDate,
+  url: r.spotifyUrl || r.smartLinkUrl,
+  sameAs: platformFields.map(([key]) => r[key]).filter(Boolean),
+  image: site.url + r.artwork,
+  byArtist: { '@id': `${site.url}/#artist` },
+});
+
+const albumNodes = () => releases.map(albumNode);
 
 const eventNodes = () =>
   appearances.map((a) => ({
@@ -428,7 +491,16 @@ const consentBanner = html`
 
 // ---------- layout ----------
 
-const layout = ({ path, title, description, body, graph, preloadImage, headerWordmark = true }) => {
+// Square share image for most platforms; X uses the 16:9 `wide` one.
+const defaultShare = {
+  image: site.shareImage.square,
+  width: site.shareImage.squareSize,
+  height: site.shareImage.squareSize,
+  wide: site.shareImage.wide,
+  alt: 'JSTNURMIND in the red faceted mask',
+};
+
+const layout = ({ path, title, description, body, graph, preloadImage, headerWordmark = true, share = defaultShare }) => {
   const url = site.url + path;
   return html`<!DOCTYPE html>
 <!-- Generated by scripts/build.mjs from data/content.mjs. Edit those files, not this one. -->
@@ -466,16 +538,16 @@ const layout = ({ path, title, description, body, graph, preloadImage, headerWor
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${url}">
-  <!-- share image (1:1); X uses the 16:9 twitter:image below -->
-  <meta property="og:image" content="${site.url}${site.shareImage.square}">
-  <meta property="og:image:width" content="${site.shareImage.squareSize}">
-  <meta property="og:image:height" content="${site.shareImage.squareSize}">
-  <meta property="og:image:alt" content="JSTNURMIND in the red faceted mask">
+  <meta property="og:image" content="${site.url}${share.image}">
+  <meta property="og:image:width" content="${share.width}">
+  <meta property="og:image:height" content="${share.height}">
+  <meta property="og:image:alt" content="${esc(share.alt)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@jstnurmind">
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
-  <meta name="twitter:image" content="${site.url}${site.shareImage.wide}">
+  <meta name="twitter:image" content="${site.url}${share.wide}">
+  <meta name="twitter:image:alt" content="${esc(share.alt)}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -521,7 +593,33 @@ const homePage = () =>
       ...eventNodes(),
       ...residencyNodes(),
     ],
-    body: [hero(), genreBanner(), selectedReleases(), liveSection(), about(), contact()].join(''),
+    body: [
+      hero(),
+      genreBanner(),
+      spotlight ? spotlightSection({ more: { href: spotlightPath, label: 'Release page' } }) : '',
+      selectedReleases(),
+      liveSection(),
+      about(),
+      contact(),
+    ].join(''),
+  });
+
+const spotlightPage = () =>
+  layout({
+    path: spotlightPath,
+    title: `${spotlight.title} | JSTNURMIND`,
+    description: isUnreleased(spotlight)
+      ? `${spotlight.title}, the new release from JSTNURMIND, out ${formatDate(spotlight.releaseDate)}. Pre-save it now.`
+      : `${spotlight.title}, the new release from JSTNURMIND. Out now on all platforms.`,
+    share: {
+      image: spotlight.shareImage.src,
+      width: 1200,
+      height: 630,
+      wide: spotlight.shareImage.src,
+      alt: spotlight.shareImage.alt,
+    },
+    graph: [artistNode(), albumNode(spotlight)],
+    body: spotlightSection({ headingTag: 'h1', priority: true, more: { href: '/music/', label: 'All releases' } }),
   });
 
 const pageIntro = ({ title, intro }) => html`
@@ -675,7 +773,14 @@ const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
     <image:image><image:loc>${site.url}${site.portrait.src}</image:loc></image:image>
     <image:image><image:loc>${site.url}${site.maskImage.src}</image:loc></image:image>
   </url>
-  <url>
+${spotlight
+  ? `  <url>
+    <loc>${site.url}${spotlightPath}</loc>
+    <lastmod>${today}</lastmod>
+    <image:image><image:loc>${site.url}${spotlight.cover.base}-${spotlight.cover.widths.at(-1)}.webp</image:loc></image:image>
+  </url>
+`
+  : ''}  <url>
     <loc>${site.url}/music/</loc>
     <lastmod>${today}</lastmod>
 ${releases.map((r) => `    <image:image><image:loc>${site.url}${r.artwork}</image:loc></image:image>`).join('\n')}
@@ -700,7 +805,13 @@ Official website: ${site.url}
 - [Discography](${site.url}/music/)
 - [Live & radio archive](${site.url}/live/)
 - [Contact](${site.url}/#contact)
+${spotlight
+  ? `
+## New release
 
+- [${spotlight.title}](${site.url}${spotlightPath}), ${isUnreleased(spotlight) ? 'out' : 'released'} ${formatDate(spotlight.releaseDate)}. [${isUnreleased(spotlight) ? 'Pre-save' : 'Listen'}](${spotlight.smartLinkUrl})
+`
+  : ''}
 ## Listen and follow
 
 ${[...listenLinks, ...followLinks].map((l) => `- [${l.label}](${l.url})`).join('\n')}
@@ -742,6 +853,7 @@ ${appearances
 
 const outputs = {
   'index.html': homePage(),
+  ...(spotlight ? { [`${spotlight.id}/index.html`]: spotlightPage() } : {}),
   'music/index.html': musicPage(),
   'live/index.html': livePage(),
   'privacy/index.html': privacyPage(),

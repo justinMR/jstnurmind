@@ -13,4 +13,10 @@ npm run build
 npm run serve # preview at http://localhost:8080
 ```
 
+A release with a `cover` master (like the `spotlightReleaseId` release) needs its responsive sizes, placeholder and share image generated once, before `npm run build`:
+
+```sh
+npm run build:images
+```
+
 Generated HTML is committed so GitHub Pages can serve it directly. Edit `data/content.mjs`, `scripts/build.mjs` and `styles.scss`, not the generated files.

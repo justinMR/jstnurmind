@@ -62,7 +62,27 @@ export const followLinks = [
 ];
 
 // Newest first. `smartLinkUrl` is the multi-platform landing page for the release.
+// `cover` (optional): a master image that `npm run build:images` turns into responsive AVIF/WebP sizes,
+// a blurred placeholder and, with `shareImage`, a 1200x630 share image.
 export const releases = [
+  {
+    id: 'wake-up-techno',
+    title: 'Wake Up, Techno',
+    releaseDate: '2026-12-11',
+    artwork: '/assets/images/wake-up-techno-jstnurmind-cover-800.webp',
+    cover: {
+      source: 'assets/images/source/wake-up-techno-jstnurmind-cover.jpg',
+      base: '/assets/images/wake-up-techno-jstnurmind-cover',
+      widths: [400, 800, 1200],
+      alt: 'Cover art for Wake Up, Techno by JSTNURMIND: a motion-blurred, pink-and-blue futuristic tunnel with red silhouetted dancers. On the right, JSTNURMIND in profile wearing the red faceted mask; in the upper left, a red drawing of a hand scratching a turntable.',
+    },
+    shareImage: {
+      src: '/assets/images/wake-up-techno-jstnurmind-share-1200x630.jpg',
+      alt: 'Wake Up, Techno by JSTNURMIND, out December 11: the pink-and-blue cover art, with JSTNURMIND in the red faceted mask.',
+    },
+    // DistroKid HyperFollow: takes pre-saves before release and switches to streaming links on release day.
+    smartLinkUrl: 'https://distrokid.com/hyperfollow/jstnurmind/wake-up-techno',
+  },
   {
     id: 'raverr-pack-sounds',
     title: 'Raverr Pack Sounds',
@@ -206,6 +226,9 @@ export const releases = [
     smartLinkUrl: 'https://tr.ee/Gn8DmP5COD',
   },
 ];
+
+// Release promoted in a spotlight on the homepage and on its own page at /<id>/. Needs `cover` and `shareImage`.
+export const spotlightReleaseId = 'wake-up-techno';
 
 // Homepage "Selected Music", in display order. Chosen by the artist; never derived from release dates.
 export const featuredReleaseIds = ['raverr-pack-2', 'too-good-like-way', 'we-are-so-fucking-back'];
