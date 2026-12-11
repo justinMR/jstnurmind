@@ -80,8 +80,7 @@ export const releases = [
       src: '/assets/images/wake-up-techno-jstnurmind-share-1200x630.jpg',
       alt: 'Wake Up, Techno by JSTNURMIND, out December 11: the pink-and-blue cover art, with JSTNURMIND in the red faceted mask.',
     },
-    // DistroKid HyperFollow: takes pre-saves before release and switches to streaming links on release day.
-    smartLinkUrl: 'https://distrokid.com/hyperfollow/jstnurmind/wake-up-techno',
+    smartLinkUrl: 'https://tr.ee/DIsBJMXgEb',
   },
   {
     id: 'raverr-pack-sounds',

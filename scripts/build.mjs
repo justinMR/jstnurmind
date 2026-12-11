@@ -171,7 +171,7 @@ const releaseCard = (release, { variant = 'grid', headingTag = 'h3' } = {}) => {
     ...(release.spotifyUrl ? [ext(release.spotifyUrl, html`Spotify${arrow}`, 'release__primary', release.title)] : []),
     ...(variant === 'grid'
       ? release.smartLinkUrl
-        ? [ext(release.smartLinkUrl, release.spotifyUrl ? 'Other platforms' : isUnreleased(release) ? 'Pre-save' : 'Listen', '', release.title)]
+        ? [ext(release.smartLinkUrl, release.spotifyUrl ? 'Other platforms' : isUnreleased(release) ? 'Pre-save' : 'Listen now', '', release.title)]
         : []
       : platformFields.filter(([key]) => release[key]).map(([key, label]) => ext(release[key], label, '', release.title))),
   ];
@@ -200,7 +200,7 @@ const countdownDots = 16;
 // Upcoming-release spotlight: the cover in a nested rounded frame over a blurred copy of itself, a dot-grid
 // countdown and the pre-save link. Rendered for the build date; index.js switches the countdown to
 // "Out now" and the button to "Listen now" on release day, so the page needn't be rebuilt for it.
-// The HyperFollow link handles pre-saves before release and streaming links after, so it never changes.
+// The same smart link backs the button before and after release; swap it in the data if it needs to change.
 const spotlightSection = ({ headingTag = 'h2', priority = false, more } = {}) => {
   const r = spotlight;
   const { base, widths, alt } = r.cover;
